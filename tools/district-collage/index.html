@@ -34,13 +34,20 @@ button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;cursor:grab;border:1px solid var(--bd)}
 .hint{font-size:13px;color:var(--mut)}
+.one{flex-wrap:nowrap;gap:6px}.one button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:13px;white-space:nowrap}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+button.lk{padding:5px 10px;font-size:13px}
+.locked input[type=range]{opacity:.45;cursor:not-allowed}
 #out img{width:100%;border-radius:8px;margin-top:8px}
 </style></head><body>
 <div class="wrap">
 <div class="card">
 <p class="hint"><a href="/tools" style="color:var(--ac)">← Back to Tools</a></p>
 <h1>District Collage</h1>
-<canvas id="cv" width="1080" height="1080"></canvas>
+<canvas id="cv" width="1080" height="1350"></canvas>
+<div class="row one">
+<button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
+</div>
 <p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Scroll to zoom; on a phone use the sliders.</p>
 <div id="out"></div>
 </div>
@@ -48,23 +55,21 @@ canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;
 <label>District name</label>
 <input type="text" id="name" value="সিলেট">
 <label>Canvas size</label>
-<select id="size"><option value="1080,1080">Square 1080×1080</option><option value="1080,1350">Portrait 1080×1350</option><option value="1350,1080">Landscape 1350×1080</option></select>
+<select id="size"><option value="1080,1080">Square 1080×1080</option><option value="1080,1350" selected>Portrait 1080×1350</option><option value="1350,1080">Landscape 1350×1080</option></select>
 <div class="row"><span class="btn" style="padding:0 10px">Background <input type="color" id="bgc" value="#14342b"></span><span class="btn" style="padding:0 10px">Name bar <input type="color" id="bar" value="#0f7b5f"></span></div>
+<div id="g1"><div class="ghead"><b>Layout</b><button class="lk" data-g="g1"></button></div>
 <label>Border / gap between photos: <b id="gapv">12</b> px</label><input type="range" id="gap" min="0" max="60" step="1" value="12">
-<label>Main photo size: <b id="mv">56</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="56">
+<label>Main photo size: <b id="mv">56</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="56"></div>
 <div class="row">
 <label class="btn" style="margin:0">Main photo<input type="file" id="fm" accept="image/*" hidden></label>
 <label class="btn" style="margin:0">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label>
 </div>
 <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
-<div><b id="selname">Selected: Main</b></div>
+<div id="g2"><div class="ghead"><b id="selname">Selected: Main</b><button class="lk" data-g="g2"></button></div>
 <label>Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
 <label>Rotate</label><input type="range" id="r" min="-180" max="180" step="1" value="0">
 <label>Left ↔ Right</label><input type="range" id="x" min="-600" max="600" step="1" value="0">
-<label>Up ↕ Down</label><input type="range" id="y" min="-600" max="600" step="1" value="0">
-<div class="row">
-<button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
-</div>
+<label>Up ↕ Down</label><input type="range" id="y" min="-600" max="600" step="1" value="0"></div>
 <div class="row"><button class="p" id="exp">Create image</button></div>
 <p class="hint">Press Create image, check the preview, then press Download (or Save to Photos on a phone). The file is saved at 3× resolution and named after the district. Keep the places to about 2 to 12 photos; the layout adjusts by itself.</p>
 </div>
@@ -72,7 +77,7 @@ canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
+let W=1080,H=1350,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
 const mk=()=>({img:null,z:1,rot:0,x:0,y:0});
 let items=[mk()];
 function layout(){
@@ -193,6 +198,11 @@ cv.onpointerup=()=>{
   drag=null;cv.style.cursor='grab'};
 cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(4,it.z*(e.deltaY<0?1.06:0.94)));sync();draw()},{passive:false});
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
+document.querySelectorAll('.lk').forEach(b=>{
+  const g=document.getElementById(b.dataset.g);let l=true;
+  const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.textContent=l?'\u{1F512} Locked':'\u{1F513} Unlocked';b.title=l?'Tap to unlock the sliders':'Tap to lock the sliders'};
+  b.onclick=()=>{l=!l;set()};set();
+});
 draw();
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
