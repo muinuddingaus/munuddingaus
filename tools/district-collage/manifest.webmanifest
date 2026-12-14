@@ -1,0 +1,15 @@
+{
+  "name": "District Collage Maker",
+  "short_name": "District Collage",
+  "description": "Make a collage for each district: main photo, district name and place photos.",
+  "start_url": "/tools/district-collage/",
+  "scope": "/tools/district-collage/",
+  "display": "standalone",
+  "background_color": "#14342b",
+  "theme_color": "#0f7b5f",
+  "icons": [
+    {"src": "/tools/district-collage/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/tools/district-collage/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/tools/district-collage/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
