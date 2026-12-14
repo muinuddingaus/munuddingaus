@@ -46,7 +46,7 @@ button.lk{padding:5px 10px;font-size:13px}
 <p class="hint"><a href="/tools" style="color:var(--ac)">← Back to Tools</a></p>
 <div class="top"><h1>District Collage</h1>
 <div class="up"><label class="btn">Main photo<input type="file" id="fm" accept="image/*" hidden></label><label class="btn">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
-<canvas id="cv" width="1080" height="1080"></canvas>
+<canvas id="cv" width="1080" height="1350"></canvas>
 <div class="row one">
 <button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
 </div>
@@ -57,7 +57,7 @@ button.lk{padding:5px 10px;font-size:13px}
 <label>District name</label>
 <input type="text" id="name" value="" placeholder="Type the district name">
 <label>Canvas size</label>
-<select id="size"><option value="1080,1080" selected>Square 1080×1080</option><option value="1080,1350">Portrait 1080×1350</option><option value="1350,1080">Landscape 1350×1080</option></select>
+<select id="size"><option value="1080,1080">Square 1080×1080</option><option value="1080,1350" selected>Portrait 1080×1350</option><option value="1350,1080">Landscape 1350×1080</option></select>
 <div class="row"><span class="btn" style="padding:0 10px">Background <input type="color" id="bgc" value="#14342b"></span><span class="btn" style="padding:0 10px">Name bar <input type="color" id="bar" value="#0f7b5f"></span></div>
 <div id="g1"><div class="ghead"><b>Layout</b><button class="lk" data-g="g1"></button></div>
 <label>Border / gap between photos: <b id="gapv">12</b> px</label><input type="range" id="gap" min="0" max="60" step="1" value="12">
@@ -75,22 +75,28 @@ button.lk{padding:5px 10px;font-size:13px}
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
+let W=1080,H=1350,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
 const mk=()=>({img:null,z:1,rot:0,x:0,y:0});
 let items=[mk()];
+const ASPECT=1.17; // main photo width/height: between square (1) and 4:3 (1.33)
 function layout(){
   const n=items.length-1,g=gap,c=[0,0,0,0];
   for(let i=0;i<n;i++)c[i%4]++;
-  const T=Math.max(30,Math.round(Math.min(W,H)*(1-mainV/100)/2-g));
-  const t=c[0]?T+g:0,b=c[1]?T+g:0,l=c[2]?T+g:0,r=c[3]?T+g:0;
-  const mx=g+l,my=g+t,mw=W-g-r-mx,mh=H-g-b-my;
+  const Ts=Math.max(30,Math.round(Math.min(W,H)*(1-mainV/100)/2-g));
+  const l=c[2]?Ts+g:0,r=c[3]?Ts+g:0;
+  const mx=g+l,mw=W-g-r-mx;
+  const nv=(c[0]?1:0)+(c[1]?1:0);
+  let Th=Ts;
+  if(nv)Th=Math.max(30,Math.round((H-2*g-mw/ASPECT)/nv-g));
+  const t=c[0]?Th+g:0,b=c[1]?Th+g:0;
+  const my=g+t,mh=H-g-b-my;
   rects=[{x:mx,y:my,w:mw,h:mh}];
   const slots=[[],[],[],[]];
   for(let j=0;j<n;j++)slots[j%4].push(j);
-  slots[0].forEach((j,i)=>{const k=c[0],cw=(W-2*g-(k-1)*g)/k;rects[j+1]={x:g+i*(cw+g),y:g,w:cw,h:T}});
-  slots[1].forEach((j,i)=>{const k=c[1],cw=(W-2*g-(k-1)*g)/k;rects[j+1]={x:g+i*(cw+g),y:H-g-T,w:cw,h:T}});
-  slots[2].forEach((j,i)=>{const k=c[2],ch=(mh-(k-1)*g)/k;rects[j+1]={x:g,y:my+i*(ch+g),w:T,h:ch}});
-  slots[3].forEach((j,i)=>{const k=c[3],ch=(mh-(k-1)*g)/k;rects[j+1]={x:W-g-T,y:my+i*(ch+g),w:T,h:ch}});
+  slots[0].forEach((j,i)=>{const k=c[0],cw=(W-2*g-(k-1)*g)/k;rects[j+1]={x:g+i*(cw+g),y:g,w:cw,h:Th}});
+  slots[1].forEach((j,i)=>{const k=c[1],cw=(W-2*g-(k-1)*g)/k;rects[j+1]={x:g+i*(cw+g),y:H-g-Th,w:cw,h:Th}});
+  slots[2].forEach((j,i)=>{const k=c[2],ch=(mh-(k-1)*g)/k;rects[j+1]={x:g,y:my+i*(ch+g),w:Ts,h:ch}});
+  slots[3].forEach((j,i)=>{const k=c[3],ch=(mh-(k-1)*g)/k;rects[j+1]={x:W-g-Ts,y:my+i*(ch+g),w:Ts,h:ch}});
 }
 function drawSlot(it,r,label){
   ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();
