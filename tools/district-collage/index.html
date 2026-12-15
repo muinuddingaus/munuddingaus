@@ -66,8 +66,8 @@ button.lk{padding:5px 10px;font-size:13px}
 <div id="g2"><div class="ghead"><b id="selname">Selected: Main</b><button class="lk" data-g="g2"></button></div>
 <label>Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
 <label>Rotate</label><input type="range" id="r" min="-180" max="180" step="1" value="0">
-<label>Left ↔ Right</label><input type="range" id="x" min="-600" max="600" step="1" value="0">
-<label>Up ↕ Down</label><input type="range" id="y" min="-600" max="600" step="1" value="0"></div>
+<label>Left ↔ Right</label><input type="range" id="x" min="-1000" max="1000" step="1" value="0">
+<label>Up ↕ Down</label><input type="range" id="y" min="-1000" max="1000" step="1" value="0"></div>
 <div class="row"><button class="p" id="exp">Create image</button></div>
 <p class="hint">Press Create image, check the preview, then press Download (or Save to Photos on a phone). The file is saved at 3× resolution and named after the district. You can add up to 16 place photos. For the most even layout use 10, 12, 14 or 16 photos (12 and 16 are best).</p>
 </div>
@@ -111,6 +111,20 @@ function layout(){
   slots[2].forEach((j,i)=>{const k=c[2],ch=(mh-(k-1)*g)/k;rects[j+1]={x:g,y:my+i*(ch+g),w:T,h:ch}});
   slots[3].forEach((j,i)=>{const k=c[3],ch=(mh-(k-1)*g)/k;rects[j+1]={x:W-g-T,y:my+i*(ch+g),w:T,h:ch}});
 }
+// keep every photo covering its whole frame: edges snap to the frame, no empty space
+function fitItem(it,r){
+  const iw=it.img.width,ih=it.img.height,th=it.rot*Math.PI/180;
+  const cs=Math.cos(th),sn=Math.sin(th),c=Math.abs(cs),s=Math.abs(sn);
+  const base=Math.max(r.w/iw,r.h/ih);
+  const need=Math.max((c*r.w+s*r.h)/iw,(s*r.w+c*r.h)/ih)/base;
+  const z=Math.max(it.z,need,1);
+  const sc=base*z,um=Math.max(0,iw*sc/2-(c*r.w+s*r.h)/2),vm=Math.max(0,ih*sc/2-(s*r.w+c*r.h)/2);
+  let u=it.x*cs+it.y*sn,v=-it.x*sn+it.y*cs;
+  u=Math.max(-um,Math.min(um,u));v=Math.max(-vm,Math.min(vm,v));
+  const nx=u*cs-v*sn,ny=u*sn+v*cs;
+  const ch=Math.abs(nx-it.x)>0.01||Math.abs(ny-it.y)>0.01||Math.abs(z-it.z)>0.0001;
+  it.x=nx;it.y=ny;it.z=z;return ch;
+}
 function drawSlot(it,r,label){
   ctx.save();ctx.beginPath();ctx.rect(r.x,r.y,r.w,r.h);ctx.clip();
   ctx.fillStyle=$('bgc').value;ctx.fillRect(r.x,r.y,r.w,r.h);
@@ -126,6 +140,7 @@ function drawSlot(it,r,label){
 }
 function draw(showSel=true,S=1){
   cv.width=W*S;cv.height=H*S;ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';layout();
+  let fitted=false;items.forEach((it,i)=>{if(it.img&&fitItem(it,rects[i])&&i===sel)fitted=true});if(fitted)sync();
   ctx.fillStyle=$('bgc').value;ctx.fillRect(0,0,W,H);
   items.forEach((it,i)=>drawSlot(it,rects[i],i?'Place '+i:'Main photo'));
   items.forEach((it,i)=>{if(i)drawLabel(it,rects[i],showSel)});
@@ -156,7 +171,7 @@ function load(f){return new Promise(res=>{const im=new Image();im.onload=()=>res
 $('fm').onchange=async e=>{if(e.target.files[0]){items[0]=Object.assign(mk(),{img:await load(e.target.files[0])});sel=0;sync();draw()}};
 $('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){alert('Maximum 16 place photos. The extra photos were skipped.');break}items.push(Object.assign(mk(),{img:await load(f)}))}
   sel=Math.min(sel||1,items.length-1);e.target.value='';sync();draw()};
-['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw()});
+['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw();sync()});
 $('rst').onclick=()=>{Object.assign(items[sel],{z:1,rot:0,x:0,y:0});sync();draw()};
 $('swap').onclick=()=>{if(sel){[items[0],items[sel]]=[items[sel],items[0]];sel=0;sync();draw()}};
 $('del').onclick=()=>{if(sel){items.splice(sel,1);sel=Math.min(sel,items.length-1);sync();draw()}else{items[0]=mk();sync();draw()}};
@@ -210,7 +225,7 @@ cv.onpointermove=e=>{if(!drag)return;const p=pos(e),it=items[sel],o=rects[drag.f
   if(Math.abs(p.x-drag.p.x)+Math.abs(p.y-drag.p.y)>6)moved=true;
   const inside=p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
   if(!inside){it.x=drag.x;it.y=drag.y;rd={from:drag.from,cur:p,to:hitAt(p)};draw();return}
-  rd=null;it.x=Math.max(-600,Math.min(600,drag.x+p.x-drag.p.x));it.y=Math.max(-600,Math.min(600,drag.y+p.y-drag.p.y));sync();draw()};
+  rd=null;const wx=drag.x+p.x-drag.p.x,wy=drag.y+p.y-drag.p.y;it.x=wx;it.y=wy;draw();drag.x-=wx-it.x;drag.y-=wy-it.y;sync()};
 cv.onpointerup=()=>{
   if(rd){const {from,to}=rd;rd=null;
     if(to>=0&&to!==from){[items[from],items[to]]=[items[to],items[from]];sel=to;sync()}
@@ -220,15 +235,15 @@ let moved=false,editing=-1;
 // ---- place name labels (bottom-left box on every place photo) ----
 function labelBox(it,r){
   const txt=it.name.trim()||'Place name';
-  const m=10;
-  let fs=Math.round(Math.min(W,H)*0.026),w,h;
+  const m=8;
+  let fs=Math.round(Math.min(W,H)*0.02),w,h;
   for(;;){
     ctx.font='700 '+fs+'px "Hind Siliguri",sans-serif';
     w=ctx.measureText(txt).width+fs*0.9;
     if(fs<=12||w<=r.w-2*m)break;
     fs--;
   }
-  h=fs*1.45;
+  h=fs*1.4;
   w=Math.min(w,r.w-2*m);
   return {x:r.x+m,y:r.y+r.h-m-h,w:w,h:h,fs:fs,txt:txt};
 }
@@ -277,7 +292,7 @@ cv.onclick=e=>{
   const i=labelAt(pos(e));
   if(i>0)startEdit(i);
 };
-cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(4,it.z*(e.deltaY<0?1.06:0.94)));sync();draw()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(4,it.z*(e.deltaY<0?1.06:0.94)));draw();sync()},{passive:false});
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
 document.querySelectorAll('.lk').forEach(b=>{
   const g=document.getElementById(b.dataset.g);let l=true;
