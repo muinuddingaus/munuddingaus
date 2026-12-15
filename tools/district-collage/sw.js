@@ -1,4 +1,4 @@
-const CACHE='district-collage-v3';
+const CACHE='district-collage-v2';
 const B='/tools/district-collage/';
 const FILES=[B,B+'manifest.webmanifest',B+'icons/icon-192.png',B+'icons/icon-512.png',B+'icons/maskable-512.png',B+'icons/apple-touch-icon.png',
 B+'fonts/hind-siliguri-bengali-400-normal.woff2',B+'fonts/hind-siliguri-bengali-700-normal.woff2',B+'fonts/hind-siliguri-latin-400-normal.woff2',B+'fonts/hind-siliguri-latin-700-normal.woff2'];
