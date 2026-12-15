@@ -46,11 +46,11 @@ button.lk{padding:5px 10px;font-size:13px}
 <p class="hint"><a href="/tools" style="color:var(--ac)">← Back to Tools</a></p>
 <div class="top"><h1>District Collage</h1>
 <div class="up"><label class="btn">Main photo<input type="file" id="fm" accept="image/*" hidden></label><label class="btn">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
-<canvas id="cv" width="1080" height="1080"></canvas>
+<div style="position:relative"><canvas id="cv" width="1080" height="1080"></canvas><input type="text" id="lab" maxlength="40" autocomplete="off" placeholder="Place name" style="display:none;position:absolute;z-index:5;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;font:16px/1.2 'Hind Siliguri',sans-serif;background:var(--card);color:var(--tx)"></div>
 <div class="row one">
 <button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
 </div>
-<p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Scroll to zoom; on a phone use the sliders.</p>
+<p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Scroll to zoom; on a phone use the sliders. To name a place photo, click the small box at its bottom left.</p>
 <div id="out"></div>
 </div>
 <div class="card">
@@ -69,14 +69,14 @@ button.lk{padding:5px 10px;font-size:13px}
 <label>Left ↔ Right</label><input type="range" id="x" min="-600" max="600" step="1" value="0">
 <label>Up ↕ Down</label><input type="range" id="y" min="-600" max="600" step="1" value="0"></div>
 <div class="row"><button class="p" id="exp">Create image</button></div>
-<p class="hint">Press Create image, check the preview, then press Download (or Save to Photos on a phone). The file is saved at 3× resolution and named after the district. Keep the places to about 2 to 12 photos; the layout adjusts by itself.</p>
+<p class="hint">Press Create image, check the preview, then press Download (or Save to Photos on a phone). The file is saved at 3× resolution and named after the district. You can add up to 16 place photos; the layout adjusts by itself.</p>
 </div>
 </div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
-const mk=()=>({img:null,z:1,rot:0,x:0,y:0});
+const mk=()=>({img:null,z:1,rot:0,x:0,y:0,name:''});
 let items=[mk()];
 function layout(){
   const n=items.length-1,g=gap,c=[0,0,0,0];
@@ -109,6 +109,7 @@ function draw(showSel=true,S=1){
   cv.width=W*S;cv.height=H*S;ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';layout();
   ctx.fillStyle=$('bgc').value;ctx.fillRect(0,0,W,H);
   items.forEach((it,i)=>drawSlot(it,rects[i],i?'Place '+i:'Main photo'));
+  items.forEach((it,i)=>{if(i)drawLabel(it,rects[i],showSel)});
   const m=rects[0],bh=Math.min(130,m.h*0.22);
   ctx.save();ctx.beginPath();ctx.rect(m.x,m.y,m.w,m.h);ctx.clip();
   ctx.fillStyle=$('bar').value;ctx.globalAlpha=.92;ctx.fillRect(m.x,m.y+m.h-bh,m.w,bh);ctx.globalAlpha=1;
@@ -134,7 +135,7 @@ function sync(){
 }
 function load(f){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.src=URL.createObjectURL(f)})}
 $('fm').onchange=async e=>{if(e.target.files[0]){items[0]=Object.assign(mk(),{img:await load(e.target.files[0])});sel=0;sync();draw()}};
-$('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17)break;items.push(Object.assign(mk(),{img:await load(f)}))}
+$('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){alert('Maximum 16 place photos. The extra photos were skipped.');break}items.push(Object.assign(mk(),{img:await load(f)}))}
   sel=Math.min(sel||1,items.length-1);e.target.value='';sync();draw()};
 ['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw()});
 $('rst').onclick=()=>{Object.assign(items[sel],{z:1,rot:0,x:0,y:0});sync();draw()};
@@ -152,11 +153,12 @@ cv.ondrop=async e=>{e.preventDefault();
   if(t===0||(t<0&&!items[0].img))items[0]=ims.shift();
   const at=t>0?t:items.length;
   if(ims.length){items.splice(at,0,...ims);sel=at}else sel=0;
-  if(items.length>17)items.length=17;
+  if(items.length>17){items.length=17;alert('Maximum 16 place photos. The extra photos were skipped.')}
   sync();draw()};
 ['bgc','bar'].forEach(k=>$(k).oninput=()=>draw());
 $('name').oninput=async()=>{try{await document.fonts.load('700 40px "Hind Siliguri"',$('name').value)}catch(e){}draw()};
-$('exp').onclick=()=>{
+$('exp').onclick=async()=>{
+  try{await document.fonts.load('700 20px "Hind Siliguri"',items.map(i=>i.name).join(' ')+' '+$('name').value)}catch(e){}
   draw(false,3);
   cv.toBlob(async b=>{
     draw();if(!b)return;
@@ -183,9 +185,10 @@ $('exp').onclick=()=>{
 };
 let drag=null;
 function pos(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
-cv.onpointerdown=e=>{const p=pos(e);let hit=-1;rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)hit=i});
+cv.onpointerdown=e=>{const p=pos(e);moved=false;if(labelAt(p)>0)return;let hit=-1;rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)hit=i});
   if(hit>=0){sel=hit;sync();draw();drag={p,x:items[sel].x,y:items[sel].y,from:hit};rd=null;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}};
 cv.onpointermove=e=>{if(!drag)return;const p=pos(e),it=items[sel],o=rects[drag.from];
+  if(Math.abs(p.x-drag.p.x)+Math.abs(p.y-drag.p.y)>6)moved=true;
   const inside=p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
   if(!inside){it.x=drag.x;it.y=drag.y;rd={from:drag.from,cur:p,to:hitAt(p)};draw();return}
   rd=null;it.x=Math.max(-600,Math.min(600,drag.x+p.x-drag.p.x));it.y=Math.max(-600,Math.min(600,drag.y+p.y-drag.p.y));sync();draw()};
@@ -194,6 +197,66 @@ cv.onpointerup=()=>{
     if(to>=0&&to!==from){[items[from],items[to]]=[items[to],items[from]];sel=to;sync()}
     draw()}
   drag=null;cv.style.cursor='grab'};
+let moved=false,editing=-1;
+// ---- place name labels (bottom-left box on every place photo) ----
+function labelBox(it,r){
+  const txt=it.name.trim()||'Place name';
+  const m=Math.max(4,Math.round(Math.min(r.w,r.h)*0.04));
+  let fs=Math.min(34,Math.round(Math.min(r.w,r.h)*0.13)),w,h;
+  for(;;){
+    ctx.font='700 '+fs+'px "Hind Siliguri",sans-serif';
+    w=ctx.measureText(txt).width+fs*0.9;h=fs*1.45;
+    if(fs<=11||(w<=r.w-2*m&&w*h<=0.15*r.w*r.h))break;
+    fs--;
+  }
+  w=Math.min(w,r.w-2*m);
+  return {x:r.x+m,y:r.y+r.h-m-h,w:w,h:h,fs:fs,txt:txt};
+}
+function drawLabel(it,r,screen){
+  const empty=!it.name.trim();
+  if(empty&&!screen)return;
+  const b=labelBox(it,r);
+  ctx.save();
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(b.x,b.y,b.w,b.h,b.h*0.22);else ctx.rect(b.x,b.y,b.w,b.h);
+  ctx.globalAlpha=empty?0.6:0.94;ctx.fillStyle=$('bar').value;ctx.fill();
+  ctx.clip();
+  ctx.globalAlpha=empty?0.85:1;ctx.fillStyle='#fff';
+  ctx.font='700 '+b.fs+'px "Hind Siliguri",sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  const tm=ctx.measureText(b.txt);
+  ctx.fillText(b.txt,b.x+b.fs*0.45,b.y+b.h/2+(tm.actualBoundingBoxAscent-tm.actualBoundingBoxDescent)/2);
+  ctx.restore();
+}
+function labelAt(p){
+  for(let i=1;i<items.length;i++){
+    const b=labelBox(items[i],rects[i]);
+    if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return i;
+  }
+  return -1;
+}
+function startEdit(i){
+  sel=i;sync();draw();editing=i;
+  const b=labelBox(items[i],rects[i]),cr=cv.getBoundingClientRect(),k=cr.width/W,el=$('lab');
+  const w=Math.min(cr.width-8,Math.max(170,b.w*k)),h=34;
+  el.style.display='block';el.value=items[i].name;
+  el.style.width=w+'px';el.style.height=h+'px';
+  el.style.left=Math.max(4,Math.min(b.x*k,cr.width-w-4))+'px';
+  el.style.top=Math.max(4,Math.min((b.y+b.h)*k-h,cr.height-h-4))+'px';
+  el.focus();el.select();
+}
+function endEdit(){editing=-1;$('lab').style.display='none';draw()}
+$('lab').oninput=()=>{
+  if(editing<1)return;
+  items[editing].name=$('lab').value;draw();
+  document.fonts.load('700 20px "Hind Siliguri"',$('lab').value).then(()=>draw()).catch(()=>{});
+};
+$('lab').onblur=endEdit;
+$('lab').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();$('lab').blur()}};
+cv.onclick=e=>{
+  if(moved){moved=false;return}
+  const i=labelAt(pos(e));
+  if(i>0)startEdit(i);
+};
 cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(4,it.z*(e.deltaY<0?1.06:0.94)));sync();draw()},{passive:false});
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
 document.querySelectorAll('.lk').forEach(b=>{
