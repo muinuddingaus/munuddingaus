@@ -33,6 +33,7 @@ button,.btn{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var
 button.p{background:var(--ac);border-color:var(--ac);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;cursor:grab;border:1px solid var(--bd)}
+.zm{flex:0 0 auto!important;width:44px;font-size:18px!important}
 .hint{font-size:13px;color:var(--mut)}
 .one{flex-wrap:nowrap;gap:6px}.one button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:13px;white-space:nowrap}
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
@@ -48,9 +49,9 @@ button.lk{padding:5px 10px;font-size:13px}
 <div class="up"><label class="btn">Main photo<input type="file" id="fm" accept="image/*" hidden></label><label class="btn">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
 <div style="position:relative"><canvas id="cv" width="1080" height="1080"></canvas><input type="text" id="lab" maxlength="40" autocomplete="off" placeholder="Place name" style="display:none;position:absolute;z-index:5;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;font:16px/1.2 'Hind Siliguri',sans-serif;background:var(--card);color:var(--tx)"></div>
 <div class="row one">
-<button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
+<button id="zo" class="zm" title="Zoom out" aria-label="Zoom out">−</button><button id="zi" class="zm" title="Zoom in" aria-label="Zoom in">+</button><button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
 </div>
-<p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Scroll to zoom; on a phone use the sliders. To name a place photo, click the small box at its bottom left.</p>
+<p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Zoom with the mouse wheel, pinch with two fingers, the − / + buttons or the Zoom slider. Photos still snap to their frame edges. To name a place photo, click the small box at its bottom left.</p>
 <div id="out"></div>
 </div>
 <div class="card">
@@ -64,7 +65,7 @@ button.lk{padding:5px 10px;font-size:13px}
 <label>Main photo size: <b id="mv">56</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="56"></div>
 <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
 <div id="g2"><div class="ghead"><b id="selname">Selected: Main</b><button class="lk" data-g="g2"></button></div>
-<label>Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
+<label>Zoom</label><input type="range" id="z" min="1" max="8" step="0.01" value="1">
 <label>Rotate</label><input type="range" id="r" min="-180" max="180" step="1" value="0">
 <label>Left ↔ Right</label><input type="range" id="x" min="-1000" max="1000" step="1" value="0">
 <label>Up ↕ Down</label><input type="range" id="y" min="-1000" max="1000" step="1" value="0"></div>
@@ -172,6 +173,8 @@ $('fm').onchange=async e=>{if(e.target.files[0]){items[0]=Object.assign(mk(),{im
 $('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){alert('Maximum 16 place photos. The extra photos were skipped.');break}items.push(Object.assign(mk(),{img:await load(f)}))}
   sel=Math.min(sel||1,items.length-1);e.target.value='';sync();draw()};
 ['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw();sync()});
+const zoomBy=f=>{const it=items[sel];if(!it||!it.img)return;it.z=Math.max(1,Math.min(8,it.z*f));draw();sync()};
+$('zi').onclick=()=>zoomBy(1.2);$('zo').onclick=()=>zoomBy(1/1.2);
 $('rst').onclick=()=>{Object.assign(items[sel],{z:1,rot:0,x:0,y:0});sync();draw()};
 $('swap').onclick=()=>{if(sel){[items[0],items[sel]]=[items[sel],items[0]];sel=0;sync();draw()}};
 $('del').onclick=()=>{if(sel){items.splice(sel,1);sel=Math.min(sel,items.length-1);sync();draw()}else{items[0]=mk();sync();draw()}};
@@ -217,16 +220,22 @@ $('exp').onclick=async()=>{
     }
   },'image/jpeg',0.95);
 };
-let drag=null;
+let drag=null,pts=new Map(),pinch=null;
 function pos(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
-cv.onpointerdown=e=>{const p=pos(e);moved=false;if(labelAt(p)>0)return;let hit=-1;rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)hit=i});
+cv.onpointerdown=e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&items[sel]&&items[sel].img){const [a,b]=[...pts.values()];pinch={d0:Math.hypot(a.x-b.x,a.y-b.y)||1,z0:items[sel].z};drag=null;rd=null;moved=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+  if(pts.size>1)return;
+  const p=pos(e);moved=false;if(labelAt(p)>0)return;let hit=-1;rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)hit=i});
   if(hit>=0){sel=hit;sync();draw();drag={p,x:items[sel].x,y:items[sel].y,from:hit};rd=null;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}};
-cv.onpointermove=e=>{if(!drag)return;const p=pos(e),it=items[sel],o=rects[drag.from];
+cv.onpointermove=e=>{if(pts.has(e.pointerId))pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size>=2){const [a,b]=[...pts.values()],it=items[sel];it.z=Math.max(1,Math.min(8,pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0));draw();sync();return}
+  if(!drag)return;const p=pos(e),it=items[sel],o=rects[drag.from];
   if(Math.abs(p.x-drag.p.x)+Math.abs(p.y-drag.p.y)>6)moved=true;
   const inside=p.x>=o.x&&p.x<=o.x+o.w&&p.y>=o.y&&p.y<=o.y+o.h;
   if(!inside){it.x=drag.x;it.y=drag.y;rd={from:drag.from,cur:p,to:hitAt(p)};draw();return}
   rd=null;const wx=drag.x+p.x-drag.p.x,wy=drag.y+p.y-drag.p.y;it.x=wx;it.y=wy;draw();drag.x-=wx-it.x;drag.y-=wy-it.y;sync()};
-cv.onpointerup=()=>{
+cv.onpointerup=cv.onpointercancel=e=>{
+  pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;if(!pts.size){drag=null;cv.style.cursor='grab'}return}
   if(rd){const {from,to}=rd;rd=null;
     if(to>=0&&to!==from){[items[from],items[to]]=[items[to],items[from]];sel=to;sync()}
     draw()}
@@ -292,10 +301,10 @@ cv.onclick=e=>{
   const i=labelAt(pos(e));
   if(i>0)startEdit(i);
 };
-cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(4,it.z*(e.deltaY<0?1.06:0.94)));draw();sync()},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math.max(1,Math.min(8,it.z*(e.deltaY<0?1.06:0.94)));draw();sync()},{passive:false});
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
 document.querySelectorAll('.lk').forEach(b=>{
-  const g=document.getElementById(b.dataset.g);let l=true;
+  const g=document.getElementById(b.dataset.g);let l=b.dataset.g==='g1';
   const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.textContent=l?'\u{1F512} Locked':'\u{1F513} Unlocked';b.title=l?'Tap to unlock the sliders':'Tap to lock the sliders'};
   b.onclick=()=>{l=!l;set()};set();
 });
