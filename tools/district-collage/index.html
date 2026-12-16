@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <base href="/tools/district-collage/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Photo Collage Maker</title>
+<title>Collage Maker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f7b5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,7 +44,9 @@ button.lk{padding:5px 10px;font-size:13px}
 .seg button{border:0;border-radius:0;padding:5px 9px;font-size:13px;background:var(--bg);color:var(--mut)}
 .seg button.on{background:var(--ac);color:#fff}
 button.th{padding:4px 9px;font-size:16px;line-height:1.3}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:10px}.top h1{margin:0;min-width:0;font-size:18px}.up{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0}.up .btn{white-space:nowrap}.up .btn{margin:0;padding:7px 12px;font-size:13px;background:var(--ac);border-color:var(--ac);color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap;margin-bottom:10px}.top h1{margin:0;min-width:0;font-size:18px}.up{display:flex;gap:6px;flex-wrap:nowrap;flex-shrink:0}.up .btn{white-space:nowrap}
+@media(max-width:430px){.top h1{font-size:16px}.up{gap:4px}.up .btn{padding:6px 7px!important;font-size:12px!important}}
+@media(max-width:340px){.up .btn{padding:6px 5px!important;font-size:11px!important}.top h1{font-size:15px}}.up .btn{margin:0;padding:7px 12px;font-size:13px;background:var(--ac);border-color:var(--ac);color:#fff}
 .locked input[type=range]{opacity:.45;cursor:not-allowed;pointer-events:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111827;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}#toast.on{opacity:1}
 #out img{width:100%;border-radius:8px;margin-top:8px}
@@ -54,8 +56,8 @@ button.th{padding:4px 9px;font-size:16px;line-height:1.3}
 <div class="card">
 <div class="bar"><p class="hint"><a href="/tools" style="color:var(--ac)" data-i="back">← Back to Tools</a></p>
 <div class="ctl"><div class="seg" role="group" aria-label="Language"><button type="button" id="lEN">EN</button><button type="button" id="lBN">BN</button></div><button type="button" class="th" id="thm" aria-label="Day / Night"></button></div></div>
-<div class="top"><h1 data-i="title">Photo Collage Maker</h1>
-<div class="up"><label class="btn"><span data-i="btnMain">Main</span><input type="file" id="fm" accept="image/*" hidden></label><label class="btn"><span data-i="btnAdd">Add places</span><input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
+<div class="top"><h1 data-i="title">Collage Maker</h1>
+<div class="up"><label class="btn"><span data-i="btnMain">Main photo</span><input type="file" id="fm" accept="image/*" hidden></label><label class="btn"><span data-i="btnAdd">Add additional photos</span><input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
 <div style="position:relative"><canvas id="cv" width="1080" height="1080"></canvas><input type="text" id="lab" maxlength="40" autocomplete="off" placeholder="Place name" style="display:none;position:absolute;z-index:5;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;font:16px/1.2 'Hind Siliguri',sans-serif;background:var(--card);color:var(--tx)"></div>
 <div class="row one">
 <button id="rst" data-i="reset">Reset photo</button><button id="swap" data-i="replace">Replace</button><input type="file" id="fr" accept="image/*" hidden><button id="del" data-i="remove">Remove</button><button id="clr" data-i="clear">Clear all</button>
@@ -84,13 +86,13 @@ button.th{padding:4px 9px;font-size:16px;line-height:1.3}
 </div>
 </div>
 <script>
-const TR={en:{back:'← Back to Tools',title:'Photo Collage Maker',mainPhoto:'Main photo',btnMain:'Main',btnAdd:'Add places',reset:'Reset photo',replace:'Replace',remove:'Remove',clear:'Clear all',
+const TR={en:{back:'← Back to Tools',title:'Collage Maker',mainPhoto:'Main photo',btnMain:'Main photo',btnAdd:'Add additional photos',reset:'Reset photo',replace:'Replace',remove:'Remove',clear:'Clear all',
 hint1:'Drag a photo to move it. Drop it on another photo to swap. Click the small box at its bottom left to add a name.',dname:'District name',dnamePh:'Type the district name',csize:'Canvas size',
 sq:'Square 1080×1080',pt:'Portrait 1080×1350',ls:'Landscape 1350×1080',bg:'Background',bar:'Name bar',layout:'Layout',gap:'Border / gap between photos:',msize:'Main photo size:',shownames:'Show place names',
 zoom:'Zoom',rotate:'Rotate',lr:'Left ↔ Right',ud:'Up ↕ Down',create:'Create image',hint2:'Press Create image, check the preview, then Download. Up to 16 place photos (12 or 16 look best).',
 place:'Place',placeName:'Place name',photo:'Photo',selected:'Selected: ',locked:'Locked',unlocked:'Unlocked',lockMsg:'Locked. No change here. Tap Unlock to edit.',lockT:'Tap to unlock the sliders',unlockT:'Tap to lock the sliders',
 maxAlert:'Maximum 16 place photos. The extra photos were skipped.',prev:'Preview (saved at {w} × {h} px):',dl:'Download ',dlMsg:'Download started. Check your Downloads folder (on iPhone: Files app).',share:'Save to Photos / Share',theme:'Day / Night'},
-bn:{back:'← টুলসে ফিরুন',title:'কোলাজ ফটো মেকার',mainPhoto:'মূল ছবি',btnMain:'মূল',btnAdd:'স্থান যোগ করুন',reset:'রিসেট',replace:'বদলান',remove:'মুছুন',clear:'সব মুছুন',
+bn:{back:'← টুলসে ফিরুন',title:'কোলাজ মেকার',mainPhoto:'মূল ছবি',btnMain:'মূল ছবি',btnAdd:'আরও ছবি যোগ করুন',reset:'রিসেট',replace:'বদলান',remove:'মুছুন',clear:'সব মুছুন',
 hint1:'ছবি টেনে সরান। অন্য ছবির উপর ছেড়ে দিলে জায়গা বদল হবে। নাম লিখতে ছবির নিচের বাঁ দিকের ছোট বক্সে ক্লিক করুন।',dname:'জেলার নাম',dnamePh:'জেলার নাম লিখুন',csize:'ক্যানভাসের আকার',
 sq:'স্কয়ার 1080×1080',pt:'পোর্ট্রেট 1080×1350',ls:'ল্যান্ডস্কেপ 1350×1080',bg:'ব্যাকগ্রাউন্ড',bar:'নাম বার',layout:'লেআউট',gap:'ছবির মাঝের বর্ডার / ফাঁক:',msize:'মূল ছবির আকার:',shownames:'স্থানের নাম দেখান',
 zoom:'জুম',rotate:'ঘোরান',lr:'বাঁ ↔ ডান',ud:'উপর ↕ নিচ',create:'ছবি তৈরি করুন',hint2:'ছবি তৈরি করুন চাপুন, প্রিভিউ দেখুন, তারপর ডাউনলোড করুন। সর্বোচ্চ ১৬টি স্থানের ছবি (১২ বা ১৬টি সবচেয়ে ভালো দেখায়)।',
