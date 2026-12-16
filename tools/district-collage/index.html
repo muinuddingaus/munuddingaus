@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <base href="/tools/district-collage/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>District Collage</title>
+<title>Photo Collage Maker</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f7b5f">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,43 +38,68 @@ canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 button.lk{padding:5px 10px;font-size:13px}
 .ic{display:inline-block;filter:grayscale(1) brightness(.6)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px}.bar .hint{margin:0}
+.ctl{display:flex;align-items:center;gap:6px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:5px 9px;font-size:13px;background:var(--bg);color:var(--mut)}
+.seg button.on{background:var(--ac);color:#fff}
+button.th{padding:4px 9px;font-size:16px;line-height:1.3}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.top h1{margin:0}.up{display:flex;gap:6px;flex-wrap:wrap}.up .btn{margin:0;padding:7px 12px;font-size:13px;background:var(--ac);border-color:var(--ac);color:#fff}
-.locked input[type=range]{opacity:.45;cursor:not-allowed}
+.locked input[type=range]{opacity:.45;cursor:not-allowed;pointer-events:none}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111827;color:#fff;padding:9px 16px;border-radius:10px;font-size:14px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}#toast.on{opacity:1}
 #out img{width:100%;border-radius:8px;margin-top:8px}
 </style></head><body>
+<div id="toast" role="status"></div>
 <div class="wrap">
 <div class="card">
-<p class="hint"><a href="/tools" style="color:var(--ac)">← Back to Tools</a></p>
-<div class="top"><h1>District Collage</h1>
-<div class="up"><label class="btn">Main photo<input type="file" id="fm" accept="image/*" hidden></label><label class="btn">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
+<div class="bar"><p class="hint"><a href="/tools" style="color:var(--ac)" data-i="back">← Back to Tools</a></p>
+<div class="ctl"><div class="seg" role="group" aria-label="Language"><button type="button" id="lEN">EN</button><button type="button" id="lBN">BN</button></div><button type="button" class="th" id="thm" aria-label="Day / Night"></button></div></div>
+<div class="top"><h1 data-i="title">Photo Collage Maker</h1>
+<div class="up"><label class="btn"><span data-i="mainPhoto">Main photo</span><input type="file" id="fm" accept="image/*" hidden></label><label class="btn"><span data-i="addPlace">Add place photos</span><input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
 <div style="position:relative"><canvas id="cv" width="1080" height="1080"></canvas><input type="text" id="lab" maxlength="40" autocomplete="off" placeholder="Place name" style="display:none;position:absolute;z-index:5;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;font:16px/1.2 'Hind Siliguri',sans-serif;background:var(--card);color:var(--tx)"></div>
 <div class="row one">
-<button id="rst">Reset photo</button><button id="swap">Replace photo</button><input type="file" id="fr" accept="image/*" hidden><button id="del">Remove</button><button id="clr">Clear all</button>
+<button id="rst" data-i="reset">Reset photo</button><button id="swap" data-i="replace">Replace</button><input type="file" id="fr" accept="image/*" hidden><button id="del" data-i="remove">Remove</button><button id="clr" data-i="clear">Clear all</button>
 </div>
-<p class="hint">Drag a photo to move it. Drop it on another photo to swap. Click the small box at its bottom left to add a name.</p>
+<p class="hint" data-i="hint1">Drag a photo to move it. Drop it on another photo to swap. Click the small box at its bottom left to add a name.</p>
 </div>
 <div class="card">
-<label>District name</label>
-<input type="text" id="name" value="" placeholder="Type the district name">
-<label>Canvas size</label>
-<select id="size"><option value="1080,1080" selected>Square 1080×1080</option><option value="1080,1350">Portrait 1080×1350</option><option value="1350,1080">Landscape 1350×1080</option></select>
-<div class="row"><span class="btn" style="padding:0 10px">Background <input type="color" id="bgc" value="#14342b"></span><span class="btn" style="padding:0 10px">Name bar <input type="color" id="bar" value="#0f7b5f"></span></div>
-<div id="g1"><div class="ghead"><b>Layout</b><button class="lk" data-g="g1"></button></div>
-<label>Border / gap between photos: <b id="gapv">12</b> px</label><input type="range" id="gap" min="0" max="60" step="1" value="12">
-<label>Main photo size: <b id="mv">50</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="50">
-<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 0;cursor:pointer"><input type="checkbox" id="showlab" checked> Show place names</label></div>
+<label data-i="dname">District name</label>
+<input type="text" id="name" value="" placeholder="Type the district name" data-ph="dnamePh">
+<label data-i="csize">Canvas size</label>
+<select id="size"><option value="1080,1080" selected data-i="sq">Square 1080×1080</option><option value="1080,1350" data-i="pt">Portrait 1080×1350</option><option value="1350,1080" data-i="ls">Landscape 1350×1080</option></select>
+<div class="row"><span class="btn" style="padding:0 10px"><span data-i="bg">Background</span> <input type="color" id="bgc" value="#14342b"></span><span class="btn" style="padding:0 10px"><span data-i="bar">Name bar</span> <input type="color" id="bar" value="#0f7b5f"></span></div>
+<div id="g1"><div class="ghead"><b data-i="layout">Layout</b><button class="lk" data-g="g1"></button></div>
+<label><span data-i="gap">Border / gap between photos:</span> <b id="gapv">12</b> px</label><input type="range" id="gap" min="0" max="60" step="1" value="12">
+<label><span data-i="msize">Main photo size:</span> <b id="mv">50</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="50">
+<label class="cb" style="display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 0;cursor:pointer"><input type="checkbox" id="showlab" checked> <span data-i="shownames">Show place names</span></label></div>
 <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
 <div id="g2"><div class="ghead"><b id="selname">Selected: Main</b><button class="lk" data-g="g2"></button></div>
-<label>Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
-<label>Rotate</label><input type="range" id="r" min="-180" max="180" step="1" value="0">
-<label>Left ↔ Right</label><input type="range" id="x" min="-1000" max="1000" step="1" value="0">
-<label>Up ↕ Down</label><input type="range" id="y" min="-1000" max="1000" step="1" value="0"></div>
-<div class="row"><button class="p" id="exp">Create image</button></div>
-<p class="hint">Press Create image, check the preview, then Download. Up to 16 place photos (12 or 16 look best).</p>
+<label data-i="zoom">Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
+<label data-i="rotate">Rotate</label><input type="range" id="r" min="-180" max="180" step="1" value="0">
+<label data-i="lr">Left ↔ Right</label><input type="range" id="x" min="-1000" max="1000" step="1" value="0">
+<label data-i="ud">Up ↕ Down</label><input type="range" id="y" min="-1000" max="1000" step="1" value="0"></div>
+<div class="row"><button class="p" id="exp" data-i="create">Create image</button></div>
+<p class="hint" data-i="hint2">Press Create image, check the preview, then Download. Up to 16 place photos (12 or 16 look best).</p>
 <div id="out" style="margin-top:16px"></div>
 </div>
 </div>
 <script>
+const TR={en:{back:'← Back to Tools',title:'Photo Collage Maker',mainPhoto:'Main photo',addPlace:'Add place photos',reset:'Reset photo',replace:'Replace',remove:'Remove',clear:'Clear all',
+hint1:'Drag a photo to move it. Drop it on another photo to swap. Click the small box at its bottom left to add a name.',dname:'District name',dnamePh:'Type the district name',csize:'Canvas size',
+sq:'Square 1080×1080',pt:'Portrait 1080×1350',ls:'Landscape 1350×1080',bg:'Background',bar:'Name bar',layout:'Layout',gap:'Border / gap between photos:',msize:'Main photo size:',shownames:'Show place names',
+zoom:'Zoom',rotate:'Rotate',lr:'Left ↔ Right',ud:'Up ↕ Down',create:'Create image',hint2:'Press Create image, check the preview, then Download. Up to 16 place photos (12 or 16 look best).',
+place:'Place',placeName:'Place name',photo:'Photo',selected:'Selected: ',locked:'Locked',unlocked:'Unlocked',lockMsg:'Locked. No change here. Tap Unlock to edit.',lockT:'Tap to unlock the sliders',unlockT:'Tap to lock the sliders',
+maxAlert:'Maximum 16 place photos. The extra photos were skipped.',prev:'Preview (saved at {w} × {h} px):',dl:'Download ',dlMsg:'Download started. Check your Downloads folder (on iPhone: Files app).',share:'Save to Photos / Share',theme:'Day / Night'},
+bn:{back:'← টুলসে ফিরুন',title:'কোলাজ ফটো মেকার',mainPhoto:'মূল ছবি',addPlace:'স্থানের ছবি যোগ করুন',reset:'রিসেট',replace:'বদলান',remove:'মুছুন',clear:'সব মুছুন',
+hint1:'ছবি টেনে সরান। অন্য ছবির উপর ছেড়ে দিলে জায়গা বদল হবে। নাম লিখতে ছবির নিচের বাঁ দিকের ছোট বক্সে ক্লিক করুন।',dname:'জেলার নাম',dnamePh:'জেলার নাম লিখুন',csize:'ক্যানভাসের আকার',
+sq:'স্কয়ার 1080×1080',pt:'পোর্ট্রেট 1080×1350',ls:'ল্যান্ডস্কেপ 1350×1080',bg:'ব্যাকগ্রাউন্ড',bar:'নাম বার',layout:'লেআউট',gap:'ছবির মাঝের বর্ডার / ফাঁক:',msize:'মূল ছবির আকার:',shownames:'স্থানের নাম দেখান',
+zoom:'জুম',rotate:'ঘোরান',lr:'বাঁ ↔ ডান',ud:'উপর ↕ নিচ',create:'ছবি তৈরি করুন',hint2:'ছবি তৈরি করুন চাপুন, প্রিভিউ দেখুন, তারপর ডাউনলোড করুন। সর্বোচ্চ ১৬টি স্থানের ছবি (১২ বা ১৬টি সবচেয়ে ভালো দেখায়)।',
+place:'স্থান',placeName:'স্থানের নাম',photo:'ছবি',selected:'নির্বাচিত: ',locked:'লক করা',unlocked:'আনলক',lockMsg:'লক করা আছে। এখানে কোনো পরিবর্তন হবে না। পরিবর্তন করতে আনলক করুন।',lockT:'স্লাইডার আনলক করতে ট্যাপ করুন',unlockT:'স্লাইডার লক করতে ট্যাপ করুন',
+maxAlert:'সর্বোচ্চ ১৬টি স্থানের ছবি দেওয়া যাবে। বাকি ছবিগুলো বাদ দেওয়া হয়েছে।',prev:'প্রিভিউ (সেভ হবে {w} × {h} px):',dl:'ডাউনলোড ',dlMsg:'ডাউনলোড শুরু হয়েছে। আপনার ডাউনলোড ফোল্ডার দেখুন (আইফোনে: Files অ্যাপ)।',share:'ফটোতে সেভ / শেয়ার',theme:'দিন / রাত'}};
+let lang='en';try{const sv=localStorage.getItem('dc-lang');if(sv==='bn'||sv==='en')lang=sv}catch(e){}
+const t=k=>TR[lang][k];
+const locks=[];
+let toastT;function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2200)}
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=50,mode='adjust',rd=null;
@@ -144,7 +169,7 @@ function draw(showSel=true,S=1){
   cv.width=W*S;cv.height=H*S;ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';layout();
   let fitted=false;items.forEach((it,i)=>{if(it.img&&fitItem(it,rects[i])&&i===sel)fitted=true});if(fitted)sync();
   ctx.fillStyle=$('bgc').value;ctx.fillRect(0,0,W,H);
-  items.forEach((it,i)=>drawSlot(it,rects[i],i?'Place '+i:'Main photo'));
+  items.forEach((it,i)=>drawSlot(it,rects[i],i?t('place')+' '+i:t('mainPhoto')));
   items.forEach((it,i)=>{if(i&&$('showlab').checked)drawLabel(it,rects[i],showSel)});
   const m=rects[0],bh=Math.min(130,m.h*0.22);
   ctx.save();ctx.beginPath();ctx.rect(m.x,m.y,m.w,m.h);ctx.clip();
@@ -160,18 +185,18 @@ function draw(showSel=true,S=1){
   if(rd){
     if(rd.to>=0&&rd.to!==rd.from){const r=rects[rd.to];ctx.strokeStyle='#22c55e';ctx.lineWidth=8;ctx.strokeRect(r.x+4,r.y+4,r.w-8,r.h-8)}
     const gr={x:rd.cur.x-80,y:rd.cur.y-60,w:160,h:120};
-    ctx.save();ctx.globalAlpha=.85;drawSlot(Object.assign({},items[rd.from],{x:0,y:0,z:1,rot:0}),gr,'Photo');ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(gr.x,gr.y,gr.w,gr.h);ctx.restore();
+    ctx.save();ctx.globalAlpha=.85;drawSlot(Object.assign({},items[rd.from],{x:0,y:0,z:1,rot:0}),gr,t('photo'));ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.strokeRect(gr.x,gr.y,gr.w,gr.h);ctx.restore();
   }
 }
 function hitAt(p){let h=-1;rects.forEach((r,i)=>{if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h)h=i});return h}
 function sync(){
   const it=items[sel];if(!it)return;
   $('z').value=it.z;$('r').value=it.rot;$('x').value=it.x;$('y').value=it.y;
-  $('selname').textContent='Selected: '+(sel?'Place '+sel:'Main photo');
+  $('selname').textContent=t('selected')+(sel?t('place')+' '+sel:t('mainPhoto'));
 }
 function load(f){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.src=URL.createObjectURL(f)})}
 $('fm').onchange=async e=>{if(e.target.files[0]){items[0]=Object.assign(mk(),{img:await load(e.target.files[0])});sel=0;sync();draw()}};
-$('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){alert('Maximum 16 place photos. The extra photos were skipped.');break}items.push(Object.assign(mk(),{img:await load(f)}))}
+$('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){alert(t('maxAlert'));break}items.push(Object.assign(mk(),{img:await load(f)}))}
   sel=Math.min(sel||1,items.length-1);e.target.value='';sync();draw()};
 ['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw();sync()});
 $('rst').onclick=()=>{Object.assign(items[sel],{z:1,rot:0,x:0,y:0});sync();draw()};
@@ -191,7 +216,7 @@ cv.ondrop=async e=>{e.preventDefault();
   if(t===0||(t<0&&!items[0].img))items[0]=ims.shift();
   const at=t>0?t:items.length;
   if(ims.length){items.splice(at,0,...ims);sel=at}else sel=0;
-  if(items.length>17){items.length=17;alert('Maximum 16 place photos. The extra photos were skipped.')}
+  if(items.length>17){items.length=17;alert(t('maxAlert'))}
   sync();draw()};
 ['bgc','bar'].forEach(k=>$(k).oninput=()=>draw());
 $('name').oninput=async()=>{try{await document.fonts.load('700 40px "Hind Siliguri"',$('name').value)}catch(e){}draw()};
@@ -203,19 +228,19 @@ $('exp').onclick=async()=>{
     const nm=($('name').value.replace(/[\\/:*?"<>|]/g,'').trim())||'district';
     const url=URL.createObjectURL(b);
     const o=$('out');o.textContent='';
-    const p=document.createElement('p');p.className='hint';p.textContent='Preview (saved at '+W*3+' × '+H*3+' px):';
+    const p=document.createElement('p');p.className='hint';p.textContent=t('prev').replace('{w}',W*3).replace('{h}',H*3);
     const im=document.createElement('img');im.alt='Result';im.src=url;
     const row=document.createElement('div');row.className='row';
-    const bt=document.createElement('button');bt.className='p';bt.textContent='Download '+nm+'.jpg';
+    const bt=document.createElement('button');bt.className='p';bt.textContent=t('dl')+nm+'.jpg';
     const msg=document.createElement('p');msg.className='hint';
     row.appendChild(bt);o.append(p,im,row,msg);o.scrollIntoView({behavior:'smooth',block:'start'});
     bt.onclick=()=>{
       const a=document.createElement('a');a.href=url;a.download=nm+'.jpg';document.body.appendChild(a);a.click();a.remove();
-      msg.textContent='Download started. Check your Downloads folder (on iPhone: Files app).';
+      msg.textContent=t('dlMsg');
     };
     const file=new File([b],nm+'.jpg',{type:'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){
-      const sb=document.createElement('button');sb.textContent='Save to Photos / Share';
+      const sb=document.createElement('button');sb.textContent=t('share');
       sb.onclick=async()=>{try{await navigator.share({files:[file],title:nm})}catch(err){}};
       row.appendChild(sb);
     }
@@ -238,7 +263,7 @@ cv.onpointerup=()=>{
 let moved=false,editing=-1;
 // ---- place name labels (bottom-left box on every place photo) ----
 function labelBox(it,r){
-  const txt=it.name.trim()||'Place name';
+  const txt=it.name.trim()||t('placeName');
   const m=8;
   let fs=Math.round(Math.min(W,H)*0.02),w,h;
   for(;;){
@@ -302,9 +327,29 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
 document.querySelectorAll('.lk').forEach(b=>{
   const g=document.getElementById(b.dataset.g);let l=true;
-  const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.innerHTML=l?'<span class=\"ic\">\u{1F512}</span> Locked':'<span class=\"ic\">\u{1F513}</span> Unlocked';b.title=l?'Tap to unlock the sliders':'Tap to lock the sliders'};
+  const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.innerHTML=l?'<span class=\"ic\">\u{1F512}</span> '+t('locked'):'<span class=\"ic\">\u{1F513}</span> '+t('unlocked');b.title=l?t('lockT'):t('unlockT')};locks.push(set);
   b.onclick=()=>{l=!l;set()};set();
+  g.addEventListener('click',e=>{if(!l||e.target.closest('button,.cb'))return;toast(t('lockMsg'))});
 });
+function applyLang(){
+  document.documentElement.lang=lang==='bn'?'bn':'en';
+  document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+  document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=t(e.dataset.ph));
+  document.title=t('title');$('lab').placeholder=t('placeName');
+  $('lEN').classList.toggle('on',lang==='en');$('lBN').classList.toggle('on',lang==='bn');
+  $('thm').title=t('theme');$('thm').setAttribute('aria-label',t('theme'));
+  locks.forEach(f=>f());sync();draw();
+}
+function setLang(l){lang=l;try{localStorage.setItem('dc-lang',l)}catch(e){}applyLang()}
+$('lEN').onclick=()=>setLang('en');$('lBN').onclick=()=>setLang('bn');
+// day / night
+const root=document.documentElement,mq=window.matchMedia('(prefers-color-scheme:dark)');
+function curTheme(){return root.dataset.theme||(mq.matches?'dark':'light')}
+function showTheme(){$('thm').textContent=curTheme()==='dark'?'\u{1F319}':'\u2600\uFE0F'}
+try{const st=localStorage.getItem('dc-theme');if(st==='dark'||st==='light')root.dataset.theme=st}catch(e){}
+$('thm').onclick=()=>{const n=curTheme()==='dark'?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('dc-theme',n)}catch(e){}showTheme()};
+showTheme();
+applyLang();
 draw();
 if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
