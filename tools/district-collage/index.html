@@ -37,6 +37,7 @@ canvas{width:100%;height:auto;display:block;border-radius:8px;touch-action:none;
 .one{flex-wrap:nowrap;gap:6px}.one button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:13px;white-space:nowrap}
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
 button.lk{padding:5px 10px;font-size:13px}
+.ic{display:inline-block;filter:grayscale(1) brightness(.6)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.top h1{margin:0}.up{display:flex;gap:6px;flex-wrap:wrap}.up .btn{margin:0;padding:7px 12px;font-size:13px;background:var(--ac);border-color:var(--ac);color:#fff}
 .locked input[type=range]{opacity:.45;cursor:not-allowed}
 #out img{width:100%;border-radius:8px;margin-top:8px}
@@ -48,10 +49,9 @@ button.lk{padding:5px 10px;font-size:13px}
 <div class="up"><label class="btn">Main photo<input type="file" id="fm" accept="image/*" hidden></label><label class="btn">Add place photos<input type="file" id="fe" accept="image/*" multiple hidden></label></div></div>
 <div style="position:relative"><canvas id="cv" width="1080" height="1080"></canvas><input type="text" id="lab" maxlength="40" autocomplete="off" placeholder="Place name" style="display:none;position:absolute;z-index:5;padding:4px 10px;border:2px solid var(--ac);border-radius:8px;font:16px/1.2 'Hind Siliguri',sans-serif;background:var(--card);color:var(--tx)"></div>
 <div class="row one">
-<button id="rst">Reset photo</button><button id="swap">Make main</button><button id="del">Remove</button><button id="clr">Clear all</button>
+<button id="rst">Reset photo</button><button id="swap">Replace photo</button><input type="file" id="fr" accept="image/*" hidden><button id="del">Remove</button><button id="clr">Clear all</button>
 </div>
-<p class="hint">Drag a photo to move it inside its frame, or drag it out onto another photo to swap places. Drop image files from your computer onto a spot to add them there. Scroll to zoom; on a phone use the sliders. To name a place photo, click the small box at its bottom left.</p>
-<div id="out"></div>
+<p class="hint">Drag a photo to move it. Drop it on another photo to swap. Click the small box at its bottom left to add a name.</p>
 </div>
 <div class="card">
 <label>District name</label>
@@ -61,7 +61,8 @@ button.lk{padding:5px 10px;font-size:13px}
 <div class="row"><span class="btn" style="padding:0 10px">Background <input type="color" id="bgc" value="#14342b"></span><span class="btn" style="padding:0 10px">Name bar <input type="color" id="bar" value="#0f7b5f"></span></div>
 <div id="g1"><div class="ghead"><b>Layout</b><button class="lk" data-g="g1"></button></div>
 <label>Border / gap between photos: <b id="gapv">12</b> px</label><input type="range" id="gap" min="0" max="60" step="1" value="12">
-<label>Main photo size: <b id="mv">56</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="56"></div>
+<label>Main photo size: <b id="mv">50</b>%</label><input type="range" id="mvs" min="35" max="85" step="1" value="50">
+<label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:8px 0 0;cursor:pointer"><input type="checkbox" id="showlab" checked> Show place names</label></div>
 <hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">
 <div id="g2"><div class="ghead"><b id="selname">Selected: Main</b><button class="lk" data-g="g2"></button></div>
 <label>Zoom</label><input type="range" id="z" min="1" max="4" step="0.01" value="1">
@@ -69,13 +70,14 @@ button.lk{padding:5px 10px;font-size:13px}
 <label>Left ↔ Right</label><input type="range" id="x" min="-1000" max="1000" step="1" value="0">
 <label>Up ↕ Down</label><input type="range" id="y" min="-1000" max="1000" step="1" value="0"></div>
 <div class="row"><button class="p" id="exp">Create image</button></div>
-<p class="hint">Press Create image, check the preview, then press Download (or Save to Photos on a phone). The file is saved at 3× resolution and named after the district. You can add up to 16 place photos. For the most even layout use 10, 12, 14 or 16 photos (12 and 16 are best).</p>
+<p class="hint">Press Create image, check the preview, then Download. Up to 16 place photos (12 or 16 look best).</p>
+<div id="out" style="margin-top:16px"></div>
 </div>
 </div>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=56,mode='adjust',rd=null;
+let W=1080,H=1080,sel=0,rects=[],gap=12,mainV=50,mode='adjust',rd=null;
 const mk=()=>({img:null,z:1,rot:0,x:0,y:0,name:''});
 let items=[mk()];
 function pickCounts(n,T,g){
@@ -143,7 +145,7 @@ function draw(showSel=true,S=1){
   let fitted=false;items.forEach((it,i)=>{if(it.img&&fitItem(it,rects[i])&&i===sel)fitted=true});if(fitted)sync();
   ctx.fillStyle=$('bgc').value;ctx.fillRect(0,0,W,H);
   items.forEach((it,i)=>drawSlot(it,rects[i],i?'Place '+i:'Main photo'));
-  items.forEach((it,i)=>{if(i)drawLabel(it,rects[i],showSel)});
+  items.forEach((it,i)=>{if(i&&$('showlab').checked)drawLabel(it,rects[i],showSel)});
   const m=rects[0],bh=Math.min(130,m.h*0.22);
   ctx.save();ctx.beginPath();ctx.rect(m.x,m.y,m.w,m.h);ctx.clip();
   ctx.fillStyle=$('bar').value;ctx.globalAlpha=.92;ctx.fillRect(m.x,m.y+m.h-bh,m.w,bh);ctx.globalAlpha=1;
@@ -173,7 +175,9 @@ $('fe').onchange=async e=>{for(const f of e.target.files){if(items.length>=17){a
   sel=Math.min(sel||1,items.length-1);e.target.value='';sync();draw()};
 ['z','r','x','y'].forEach(k=>$(k).oninput=()=>{const it=items[sel];it.z=+$('z').value;it.rot=+$('r').value;it.x=+$('x').value;it.y=+$('y').value;draw();sync()});
 $('rst').onclick=()=>{Object.assign(items[sel],{z:1,rot:0,x:0,y:0});sync();draw()};
-$('swap').onclick=()=>{if(sel){[items[0],items[sel]]=[items[sel],items[0]];sel=0;sync();draw()}};
+$('swap').onclick=()=>$('fr').click();
+$('fr').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const im=await load(f),it=items[sel];it.img=im;it.z=1;it.rot=0;it.x=0;it.y=0;sync();draw()};
 $('del').onclick=()=>{if(sel){items.splice(sel,1);sel=Math.min(sel,items.length-1);sync();draw()}else{items[0]=mk();sync();draw()}};
 $('clr').onclick=()=>{items=[mk()];sel=0;sync();draw()};
 $('size').onchange=()=>{[W,H]=$('size').value.split(',').map(Number);draw()};
@@ -204,7 +208,7 @@ $('exp').onclick=async()=>{
     const row=document.createElement('div');row.className='row';
     const bt=document.createElement('button');bt.className='p';bt.textContent='Download '+nm+'.jpg';
     const msg=document.createElement('p');msg.className='hint';
-    row.appendChild(bt);o.append(p,im,row,msg);
+    row.appendChild(bt);o.append(p,im,row,msg);o.scrollIntoView({behavior:'smooth',block:'start'});
     bt.onclick=()=>{
       const a=document.createElement('a');a.href=url;a.download=nm+'.jpg';document.body.appendChild(a);a.click();a.remove();
       msg.textContent='Download started. Check your Downloads folder (on iPhone: Files app).';
@@ -263,6 +267,7 @@ function drawLabel(it,r,screen){
   ctx.restore();
 }
 function labelAt(p){
+  if(!$('showlab').checked)return -1;
   for(let i=1;i<items.length;i++){
     const b=labelBox(items[i],rects[i]);
     if(p.x>=b.x&&p.x<=b.x+b.w&&p.y>=b.y&&p.y<=b.y+b.h)return i;
@@ -287,6 +292,7 @@ $('lab').oninput=()=>{
 };
 $('lab').onblur=endEdit;
 $('lab').onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();$('lab').blur()}};
+$('showlab').onchange=()=>{$('lab').blur();draw()};
 cv.onclick=e=>{
   if(moved){moved=false;return}
   const i=labelAt(pos(e));
@@ -296,7 +302,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const it=items[sel];it.z=Math
 document.fonts.load('700 40px "Hind Siliguri"','সিলেট').then(draw).catch(draw);
 document.querySelectorAll('.lk').forEach(b=>{
   const g=document.getElementById(b.dataset.g);let l=true;
-  const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.textContent=l?'\u{1F512} Locked':'\u{1F513} Unlocked';b.title=l?'Tap to unlock the sliders':'Tap to lock the sliders'};
+  const set=()=>{g.classList.toggle('locked',l);g.querySelectorAll('input[type=range]').forEach(i=>i.disabled=l);b.innerHTML=l?'<span class=\"ic\">\u{1F512}</span> Locked':'<span class=\"ic\">\u{1F513}</span> Unlocked';b.title=l?'Tap to unlock the sliders':'Tap to lock the sliders'};
   b.onclick=()=>{l=!l;set()};set();
 });
 draw();
